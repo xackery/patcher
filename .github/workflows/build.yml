@@ -1,0 +1,62 @@
+name: Build
+
+on:
+  push:
+    branches: [ "master", "main" ]
+  pull_request:
+    branches: [ "master", "main" ]
+  workflow_dispatch:
+
+env:
+  VERSION: ${{ vars.VERSION == '' && '0.1.0' || vars.VERSION }}
+  SERVER_NAME: ${{ vars.SERVER_NAME == '' && 'Patcher' || vars.SERVER_NAME }}
+  FILE_NAME: ${{ vars.FILE_NAME == '' && 'patcher' || vars.FILE_NAME }}
+  FILELIST_URL: ${{ vars.FILELIST_URL == '' && format('https://github.com/{0}/releases/latest/download/', github.repository) || vars.FILELIST_URL }}
+  PATCHER_URL: ${{ vars.PATCHER_URL == '' && format('https://github.com/{0}/releases/latest/download/', github.repository) || vars.PATCHER_URL }}
+  STORAGE_URL: ${{ vars.STORAGE_URL == '' && format('https://raw.githubusercontent.com/{0}/master/rof/', github.repository) || vars.STORAGE_URL }}
+  MANIFEST_SUFFIX: ${{ vars.MANIFEST_SUFFIX == '' && 'rof' || vars.MANIFEST_SUFFIX }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.4"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: "11.7.0"
+
+      - name: Install Go tools
+        run: |
+          go install github.com/magefile/mage@latest
+          go install github.com/wailsapp/wails/v2/cmd/wails@v2.9.2
+
+      - name: Build
+        env:
+          VERSION: ${{ env.VERSION }}.${{ github.run_number }}
+          SERVER_NAME: ${{ env.SERVER_NAME }}
+          FILE_NAME: ${{ env.FILE_NAME }}
+          FILELIST_URL: ${{ env.FILELIST_URL }}
+          PATCHER_URL: ${{ env.PATCHER_URL }}
+          STORAGE_URL: ${{ env.STORAGE_URL }}
+          MANIFEST_SUFFIX: ${{ env.MANIFEST_SUFFIX }}
+        run: mage build
+
+      - name: Upload executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.FILE_NAME }}-windows-amd64
+          path: bin/${{ env.FILE_NAME }}.exe

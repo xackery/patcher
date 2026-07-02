@@ -1,26 +1,201 @@
-html {
-    background-color: rgba(27, 38, 54, 1);
-    text-align: center;
-    color: white;
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 400;
+  src: local(""), url("assets/fonts/nunito-v16-latin-regular.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: #f8fafd;
+  --surface: #ffffff;
+  --surface-variant: #eef2f7;
+  --outline: #c3c7cf;
+  --outline-strong: #8d9199;
+  --text: #1a1c1e;
+  --muted: #5f6368;
+  --primary: #2f5f9f;
+  --primary-hover: #244d82;
+  --on-primary: #ffffff;
+  --secondary: #e8eef8;
+  --secondary-hover: #d9e4f3;
+  --focus: rgba(47, 95, 159, 0.26);
+  --log-bg: #f2f5f9;
+  --shadow: 0 2px 8px rgba(20, 24, 32, 0.12);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418;
+    --surface: #1b1f24;
+    --surface-variant: #242a31;
+    --outline: #424850;
+    --outline-strong: #6f7680;
+    --text: #e3e6eb;
+    --muted: #b8bec7;
+    --primary: #9ecaff;
+    --primary-hover: #bdd9ff;
+    --on-primary: #143355;
+    --secondary: #27323f;
+    --secondary-hover: #313d4c;
+    --focus: rgba(158, 202, 255, 0.24);
+    --log-bg: #15191e;
+    --shadow: 0 2px 10px rgba(0, 0, 0, 0.34);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  width: 100vw;
+  min-height: 100vh;
+  margin: 0;
 }
 
 body {
-    margin: 0;
-    color: white;
-    font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto",
-    "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
-    sans-serif;
+  overflow: hidden;
+  color: var(--text);
+  font-family: "Nunito", "Segoe UI", Tahoma, Arial, sans-serif;
+  font-size: 13px;
+  background: var(--bg);
 }
 
-@font-face {
-    font-family: "Nunito";
-    font-style: normal;
-    font-weight: 400;
-    src: local(""),
-    url("assets/fonts/nunito-v16-latin-regular.woff2") format("woff2");
+button,
+input {
+  font: inherit;
 }
 
-#app {
-    height: 100vh;
-    text-align: center;
+button {
+  border: 0;
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: background 120ms ease, filter 120ms ease;
+}
+
+button:hover {
+  filter: brightness(1.04);
+}
+
+button:active {
+  filter: brightness(0.96);
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.patcher-window {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 75px;
+  gap: 8px;
+  width: 100vw;
+  height: 100vh;
+  padding: 8px 8px 12px;
+  background: var(--bg);
+  contain: size layout paint;
+}
+
+.splash-frame {
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--outline);
+  background-color: #050505;
+  background-image: url("./assets/images/patcher-splash.png");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  contain: strict;
+}
+
+.splash-frame.show-output {
+  background-image: none;
+}
+
+.patch-output {
+  height: 100%;
+  overflow: auto;
+  padding: 10px 12px;
+  background: var(--log-bg);
+  color: var(--text);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.patch-output p {
+  margin: 0 0 5px;
+  overflow-wrap: anywhere;
+}
+
+.bottom-area {
+  display: grid;
+  grid-template-rows: 50px 18px;
+  gap: 8px;
+  min-height: 0;
+  contain: layout paint;
+}
+
+.controls-row {
+  display: grid;
+  grid-template-columns: 96px max-content max-content 1fr 92px;
+  align-items: start;
+  column-gap: 10px;
+  min-width: 0;
+}
+
+.patch-button,
+.play-button {
+  height: 50px;
+  box-shadow: var(--shadow);
+  font-weight: 700;
+}
+
+.patch-button {
+  width: 96px;
+}
+
+.play-button {
+  width: 92px;
+  justify-self: end;
+}
+
+.check {
+  display: inline-grid;
+  grid-template-columns: 18px auto;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding-top: 1px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.progress-shell {
+  overflow: hidden;
+  height: 18px;
+  min-height: 18px;
+  border: 1px solid var(--outline);
+  background: var(--surface-variant);
+}
+
+.progress-fill {
+  height: 100%;
+  min-width: 0;
+  background: var(--primary);
 }

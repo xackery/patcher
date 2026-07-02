@@ -9,9 +9,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 )
 
-const appName = "patcher"
+const defaultFileName = "patcher"
 
 var (
 	binDir      = "bin"
@@ -20,7 +21,7 @@ var (
 
 // Build compiles the Wails app into bin.
 func Build() error {
-	if err := runWails("build", "-clean", "-o", executableName()); err != nil {
+	if err := runWails("build", "-clean", "-o", executableName(buildFileName()), "-ldflags", buildLDFlags()); err != nil {
 		return err
 	}
 
@@ -34,7 +35,7 @@ func Run() error {
 		return err
 	}
 
-	return run(absBinDir, filepath.Join(absBinDir, executableName()))
+	return run(absBinDir, filepath.Join(absBinDir, executableName(buildFileName())))
 }
 
 // Runtest starts an attached Wails development run with debug logging.
@@ -42,12 +43,12 @@ func Runtest() error {
 	return runWails("dev", "-loglevel", "Debug")
 }
 
-func executableName() string {
+func executableName(name string) string {
 	if runtime.GOOS == "windows" {
-		return appName + ".exe"
+		return name + ".exe"
 	}
 
-	return appName
+	return name
 }
 
 func copyBuiltExecutable() error {
@@ -55,8 +56,9 @@ func copyBuiltExecutable() error {
 		return err
 	}
 
-	src := filepath.Join(wailsBinDir, executableName())
-	dst := filepath.Join(binDir, executableName())
+	name := executableName(buildFileName())
+	src := filepath.Join(wailsBinDir, name)
+	dst := filepath.Join(binDir, name)
 
 	in, err := os.Open(src)
 	if err != nil {
@@ -84,6 +86,51 @@ func runWails(args ...string) error {
 	}
 
 	return runWithEnv(".", []string{pathEnvWith(pnpmDir)}, "wails", args...)
+}
+
+func buildFileName() string {
+	return envDefault("FILE_NAME", defaultFileName)
+}
+
+func buildLDFlags() string {
+	values := map[string]string{
+		"main.buildVersion":   envDefault("VERSION", "dev"),
+		"main.serverName":     envDefault("SERVER_NAME", "Patcher"),
+		"main.fileName":       buildFileName(),
+		"main.fileListURL":    envDefault("FILELIST_URL", "https://github.com/xackery/eqemupatcher/releases/latest/download"),
+		"main.patcherURL":     os.Getenv("PATCHER_URL"),
+		"main.storageURL":     os.Getenv("STORAGE_URL"),
+		"main.manifestSuffix": envDefault("MANIFEST_SUFFIX", "rof"),
+	}
+
+	parts := make([]string, 0, len(values))
+	for key, value := range values {
+		parts = append(parts, "-X", key+"="+value)
+	}
+	return quoteLDFlags(parts)
+}
+
+func quoteLDFlags(parts []string) string {
+	quoted := make([]string, 0, len(parts))
+	for _, part := range parts {
+		quoted = append(quoted, quoteLDFlagPart(part))
+	}
+	return strings.Join(quoted, " ")
+}
+
+func quoteLDFlagPart(part string) string {
+	if !strings.ContainsAny(part, " \t'\"") {
+		return part
+	}
+	return "'" + strings.ReplaceAll(part, "'", `'\''`) + "'"
+}
+
+func envDefault(name string, fallback string) string {
+	value := strings.TrimSpace(os.Getenv(name))
+	if value == "" {
+		return fallback
+	}
+	return value
 }
 
 func findPnpmDir() (string, error) {
